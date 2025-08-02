@@ -120,8 +120,34 @@ def create_proxy_instance(region, key_name, public_ip, local_port):
         time.sleep(10)
         print(f"[DEBUG] Created instance profile '{instance_profile}' and role '{role_name}'.")
 
-    # 4. UserData script (minimal, can be extended)
-    user_data = "#!/bin/bash\nsudo yum update -y\n"
+    # 4. UserData script with self-termination logic
+    user_data = """#!/bin/bash
+# sudo yum update -y
+# Check for SSH connections every 5 minutes
+# If no connections for 60 minutes, terminate instance
+INACTIVITY_MINUTES=60
+CHECK_INTERVAL=300  # 5 minutes
+MAX_CHECKS=$((INACTIVITY_MINUTES * 60 / CHECK_INTERVAL))
+inactive_count=0
+INSTANCE_ID=$(curl -s http://169.254.169.254/latest/meta-data/instance-id)
+REGION=$(curl -s http://169.254.169.254/latest/meta-data/placement/region)
+echo "Will check every $CHECK_INTERVAL seconds for inactivity until $INACTIVITY_MINUTES minutes have passed."
+while [ $inactive_count -lt $MAX_CHECKS ]; do
+    # Check if there are any SSH connections
+    active_connections=$(who | grep -c pts)
+    echo "Active SSH connections: $active_connections"
+    if [ $active_connections -gt 0 ]; then
+        inactive_count=0
+    else
+        inactive_count=$((inactive_count + 1))
+    fi
+    if [ $inactive_count -eq $MAX_CHECKS ]; then
+        aws ec2 terminate-instances --instance-ids $INSTANCE_ID --region $REGION
+        exit 0
+    fi
+    sleep $CHECK_INTERVAL
+done
+"""
 
     # 5. Tag Specifications
     tags = [
