@@ -1,9 +1,12 @@
 import boto3
 import os
+import time
+import subprocess
 import json
 from pathlib import Path
 from botocore.exceptions import ClientError
-
+from rich.table import Table
+from rich.console import Console
 from platformdirs import user_state_dir
 
 STATE_PATH = Path(user_state_dir("aws-proxy")) / "state.json"
@@ -15,7 +18,6 @@ class ProxyInstance:
         self.public_ip = public_ip
 
 def create_proxy_instance(region, key_name, public_ip):
-    import time
     client = boto3.client("ec2", region_name=region)
     iam = boto3.client("iam")
 
@@ -234,8 +236,6 @@ def terminate_instance(instance_id, region):
         return None
 
 def open_ssh_tunnel(key_path, public_ip, local_port):
-    import subprocess
-    import os
     key_path = os.path.expanduser(key_path)
     ssh_cmd = [
         "ssh",
@@ -252,9 +252,6 @@ def open_ssh_tunnel(key_path, public_ip, local_port):
         print(f"SSH tunnel failed: {e}")
 
 def display_instances_table(instances):
-    from rich.table import Table
-    from rich.console import Console
-
     table = Table(title="AWS Proxy Instances")
     table.add_column("Instance ID", style="cyan")
     table.add_column("Public IP", style="green")
