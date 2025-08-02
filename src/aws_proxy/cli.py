@@ -17,6 +17,10 @@ def start(
         ..., "--key-name", "-k",
         help="Name of the EC2 key pair for SSH access."
     ),
+    key_path: str = typer.Option(
+        ..., "--key-path", "-p",
+        help="Path to the EC2 key pair for SSH access."
+    ),
     local_port: int = typer.Option(
         1080, "--local-port", "-p",
         help="Local port to forward for the SOCKS5 proxy."
@@ -51,13 +55,13 @@ def start(
     typer.echo("\n[*] SOCKS5 Proxy Connection Details:")
     typer.echo(f"    - Instance ID: {instance.id}")
     typer.echo(f"    - Public IP: {instance.public_ip}")
-    typer.echo(f"    - SSH Command: ssh -i {key_name} -N -D {local_port} ec2-user@{instance.public_ip}\n")
+    typer.echo(f"    - SSH Command: ssh -i {key_path} -N -D {local_port} ec2-user@{instance.public_ip}\n")
     typer.echo("Configure your application to use socks5://localhost:{local_port}")
     typer.echo("This instance will self-terminate after 1 hour of inactivity.")
 
     if wait:
         try:
-            core.open_ssh_tunnel(key_name, instance.public_ip, local_port)
+            core.open_ssh_tunnel(key_path, instance.public_ip, local_port)
         except KeyboardInterrupt:
             typer.echo("\n[*] Keyboard interrupt detected, terminating proxy instance.")
             core.terminate_instance(instance.id, region)
@@ -116,8 +120,12 @@ def regions():
 
 @app.command("config", help="Get or set default AWS-Proxy configuration")
 def config(
-    default_key: Path = typer.Option(
-        None, "--default-key",
+    default_key_name: Path = typer.Option(
+        None, "--default-key-name",
+        help="Set the default SSH public key name for all proxies."
+    ),
+    default_key_path: Path = typer.Option(
+        None, "--default-key-path",
         help="Set the default SSH public key path for all proxies."
     ),
     default_region: str = typer.Option(
@@ -127,9 +135,11 @@ def config(
 ):
     """Manage local config file (~/.aws-proxy/config.yaml)."""
     cfg = _config.load()
-    if default_key:
-        _config.validate_key_path(default_key)
-        cfg.default_key = str(default_key)
+    if default_key_name:
+        cfg.default_key_name = str(default_key_name)
+    if default_key_path:
+        _config.validate_key_path(default_key_path)
+        cfg.default_key_path = str(default_key_path)
     if default_region:
         utils.validate_region(default_region)
         cfg.default_region = default_region
@@ -137,7 +147,8 @@ def config(
 
     typer.echo("Current AWS-Proxy Configuration:")
     typer.echo(f"  - default-region: {cfg.default_region}")
-    typer.echo(f"  - default-key: {cfg.default_key}")
+    typer.echo(f"  - default-key-name: {cfg.default_key_name}")
+    typer.echo(f"  - default-key-path: {cfg.default_key_path}")
 
 def main():
     app()
