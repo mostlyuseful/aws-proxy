@@ -1,5 +1,5 @@
-import os
 from pathlib import Path
+
 import yaml
 from platformdirs import user_config_dir
 
@@ -22,7 +22,7 @@ def load() -> Config:
         return Config(
             default_region="us-east-1", default_key_name=None, default_key_path=None
         )
-    with open(CONFIG_PATH, "r") as f:
+    with open(CONFIG_PATH) as f:
         data = yaml.safe_load(f) or {}
     return Config(
         default_region=data.get("default_region", "us-east-1"),

@@ -30,15 +30,15 @@ def test_end_to_end_proxy_flow(monkeypatch):
             pass
 
     class DummyResource:
-        def Instance(self, instance_id):
+        def Instance(self, instance_id):  # noqa: N802
             return DummyInstance()
 
     class DummyClient:
-        class exceptions:
-            class NoSuchEntityException(Exception):
+        class exceptions:  # noqa: N801
+            class NoSuchEntityException(Exception):  # noqa: N818
                 pass
 
-        def get_instance_profile(self, InstanceProfileName):
+        def get_instance_profile(self, InstanceProfileName):  # noqa: N803
             raise DummyClient.exceptions.NoSuchEntityException()
 
         def describe_images(self, **kwargs):
@@ -53,26 +53,26 @@ def test_end_to_end_proxy_flow(monkeypatch):
         def authorize_security_group_ingress(self, **kwargs):
             pass
 
-        def get_role(self, RoleName):
+        def get_role(self, RoleName):  # noqa: N803
             # Simulate role exists
             return {"Role": {"RoleName": RoleName}}
 
-        def create_role(self, RoleName, AssumeRolePolicyDocument, Description):
+        def create_role(self, RoleName, AssumeRolePolicyDocument, Description):  # noqa: N803
             return {"Role": {"RoleName": RoleName}}
 
-        def create_policy(self, PolicyName, PolicyDocument, Description):
+        def create_policy(self, PolicyName, PolicyDocument, Description):  # noqa: N803
             return {"Policy": {"Arn": f"arn:aws:iam::123456789012:policy/{PolicyName}"}}
 
-        def attach_role_policy(self, RoleName, PolicyArn):
+        def attach_role_policy(self, RoleName, PolicyArn):  # noqa: N803
             pass
 
-        def create_instance_profile(self, InstanceProfileName):
+        def create_instance_profile(self, InstanceProfileName):  # noqa: N803
             return {"InstanceProfile": {"InstanceProfileName": InstanceProfileName}}
 
         def get_user(self):
             return {"User": {"Arn": "arn:aws:iam::123456789012:user/test-user"}}
 
-        def add_role_to_instance_profile(self, InstanceProfileName, RoleName):
+        def add_role_to_instance_profile(self, InstanceProfileName, RoleName):  # noqa: N803
             pass
 
         def run_instances(self, **kwargs):

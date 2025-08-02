@@ -32,7 +32,11 @@ class TestConfig:
         # Test config load/save
         from aws_proxy import config
 
-        test_cfg = config.Config(default_region="eu-west-1", default_key_name="testkey", default_key_path=str(tmp_path / "testkey.pem"))
+        test_cfg = config.Config(
+            default_region="eu-west-1",
+            default_key_name="testkey",
+            default_key_path=str(tmp_path / "testkey.pem"),
+        )
         # Patch CONFIG_PATH/CONFIG_DIR
         monkeypatch.setattr(config, "CONFIG_DIR", tmp_path)
         monkeypatch.setattr(config, "CONFIG_PATH", tmp_path / "config.yaml")

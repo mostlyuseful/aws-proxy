@@ -11,11 +11,15 @@ dependencies = [
     "boto3>=1.40.1",
     "paramiko>=3.5.1",
     "platformdirs>=4.3.8",
-    "pytest-cov>=6.2.1",
     "pyyaml>=6.0.2",
     "requests>=2.32.4",
     "tqdm>=4.67.1",
     "typer>=0.16.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest-cov>=6.2.1",
 ]
 
 [project.scripts]
@@ -24,3 +28,14 @@ aws-proxy = "aws_proxy.cli:main"
 [build-system]
 requires = ["uv_build>=0.8.0,<0.9"]
 build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM"]
+ignore = ["E501", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B011", "F401"]

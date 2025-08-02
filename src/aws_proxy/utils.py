@@ -10,7 +10,7 @@ def get_public_ip():
         response.raise_for_status()
         return response.text.strip()
     except requests.RequestException as e:
-        raise ConnectionError(f"Could not retrieve public IP: {e}")
+        raise ConnectionError(f"Could not retrieve public IP: {e}")  # noqa: B904
 
 
 def get_available_regions():
@@ -34,4 +34,4 @@ def validate_key_name(region, key_name):
         if not response.get("KeyPairs"):
             raise ValueError(f"Key name '{key_name}' not found in region '{region}'.")
     except ClientError as e:
-        raise ValueError(f"Error validating key name '{key_name}': {e}")
+        raise ValueError(f"Error validating key name '{key_name}': {e}")  # noqa: B904

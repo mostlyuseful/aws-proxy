@@ -1,9 +1,9 @@
-import typer
 from pathlib import Path
 
+import typer
+
 from aws_proxy import config as _config
-from aws_proxy import core
-from aws_proxy import utils
+from aws_proxy import core, utils
 
 app = typer.Typer(help="AWS Proxy CLI - spin up SOCKS5 proxies on EC2 with ease")
 
@@ -66,7 +66,7 @@ def start(
         except KeyboardInterrupt:
             typer.echo("\n[*] Keyboard interrupt detected, terminating proxy instance.")
             core.terminate_instance(instance.id, region)
-            raise typer.Exit()
+            raise typer.Exit()  # noqa: B904
 
 
 @app.command("stop", help="Terminate one or all running AWS-Proxy instances")

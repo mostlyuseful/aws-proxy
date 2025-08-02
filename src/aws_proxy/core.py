@@ -1,19 +1,20 @@
-import boto3
-import os
-import time
-import subprocess
 import json
+import os
+import subprocess
+import time
 from pathlib import Path
+
+import boto3
 from botocore.exceptions import ClientError
-from rich.table import Table
-from rich.console import Console
 from platformdirs import user_state_dir
+from rich.console import Console
+from rich.table import Table
 
 STATE_PATH = Path(user_state_dir("aws-proxy")) / "state.json"
 
 
 class ProxyInstance:
-    def __init__(self, id, region, public_ip):
+    def __init__(self, id, region, public_ip):  # noqa: A002
         self.id = id
         self.region = region
         self.public_ip = public_ip
@@ -194,7 +195,7 @@ def save_state(instance_id, region, public_ip):
     STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
     state = {}
     if STATE_PATH.exists():
-        with open(STATE_PATH, "r") as f:
+        with open(STATE_PATH) as f:
             state = json.load(f)
     state[instance_id] = {"region": region, "public_ip": public_ip}
     with open(STATE_PATH, "w") as f:
@@ -204,7 +205,7 @@ def save_state(instance_id, region, public_ip):
 def remove_state(instance_id=None):
     if not STATE_PATH.exists():
         return
-    with open(STATE_PATH, "r") as f:
+    with open(STATE_PATH) as f:
         state = json.load(f)
     if instance_id:
         state.pop(instance_id, None)
