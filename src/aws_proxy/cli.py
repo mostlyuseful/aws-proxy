@@ -45,8 +45,7 @@ def start(
     instance = core.create_proxy_instance(
         region=region,
         key_name=key_name,
-        public_ip=ip,
-        local_port=local_port
+        public_ip=ip
     )
 
     typer.echo(f"[+] Instance {instance.id} is running at {instance.public_ip}")
@@ -56,7 +55,7 @@ def start(
     typer.echo(f"    - Instance ID: {instance.id}")
     typer.echo(f"    - Public IP: {instance.public_ip}")
     typer.echo(f"    - SSH Command: ssh -i {key_path} -N -D {local_port} ec2-user@{instance.public_ip}\n")
-    typer.echo("Configure your application to use socks5://localhost:{local_port}")
+    typer.echo(f"Configure your application to use socks5://localhost:{local_port}")
     typer.echo("This instance will self-terminate after 1 hour of inactivity.")
 
     if wait:

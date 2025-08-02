@@ -14,7 +14,7 @@ class ProxyInstance:
         self.region = region
         self.public_ip = public_ip
 
-def create_proxy_instance(region, key_name, public_ip, local_port):
+def create_proxy_instance(region, key_name, public_ip):
     import time
     client = boto3.client("ec2", region_name=region)
     iam = boto3.client("iam")
@@ -233,14 +233,17 @@ def terminate_instance(instance_id, region):
         print(f"Error terminating instance {instance_id}: {e}")
         return None
 
-def open_ssh_tunnel(key_name, public_ip, local_port):
+def open_ssh_tunnel(key_path, public_ip, local_port):
     import subprocess
-    key_path = os.path.expanduser(f"~/.ssh/{key_name}.pem")
+    import os
+    key_path = os.path.expanduser(key_path)
     ssh_cmd = [
         "ssh",
         "-i", key_path,
         "-C", "-N",
         "-D", str(local_port),
+        "-o", "StrictHostKeyChecking=no",
+        "-o", "UserKnownHostsFile=/dev/null",
         f"ec2-user@{public_ip}",
     ]
     try:
