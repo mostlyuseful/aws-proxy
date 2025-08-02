@@ -34,6 +34,13 @@ def test_end_to_end_proxy_flow(monkeypatch):
             return DummyInstance()
 
     class DummyClient:
+        class exceptions:
+            class NoSuchEntityException(Exception):
+                pass
+
+        def get_instance_profile(self, InstanceProfileName):
+            raise DummyClient.exceptions.NoSuchEntityException()
+
         def describe_images(self, **kwargs):
             return {"Images": [{"ImageId": "ami-xyz", "CreationDate": "2020-01-01"}]}
 
@@ -44,6 +51,28 @@ def test_end_to_end_proxy_flow(monkeypatch):
             return {"GroupId": "sg-xyz"}
 
         def authorize_security_group_ingress(self, **kwargs):
+            pass
+
+        def get_role(self, RoleName):
+            # Simulate role exists
+            return {"Role": {"RoleName": RoleName}}
+
+        def create_role(self, RoleName, AssumeRolePolicyDocument, Description):
+            return {"Role": {"RoleName": RoleName}}
+
+        def create_policy(self, PolicyName, PolicyDocument, Description):
+            return {"Policy": {"Arn": f"arn:aws:iam::123456789012:policy/{PolicyName}"}}
+
+        def attach_role_policy(self, RoleName, PolicyArn):
+            pass
+
+        def create_instance_profile(self, InstanceProfileName):
+            return {"InstanceProfile": {"InstanceProfileName": InstanceProfileName}}
+
+        def get_user(self):
+            return {"User": {"Arn": "arn:aws:iam::123456789012:user/test-user"}}
+
+        def add_role_to_instance_profile(self, InstanceProfileName, RoleName):
             pass
 
         def run_instances(self, **kwargs):
