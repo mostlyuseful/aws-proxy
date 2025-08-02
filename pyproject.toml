@@ -1,8 +1,9 @@
 [project]
 name = "aws-proxy"
 version = "0.1.0"
-description = "Add your description here"
+description = "A command-line tool to quickly spin up AWS EC2 based proxies"
 readme = "README.md"
+license = { file = "LICENSE" }
 authors = [
     { name = "Maurice-Pascal Sonnemann", email = "mpsonnemann@gmail.com" }
 ]
@@ -15,6 +16,9 @@ dependencies = [
     "requests>=2.32.4",
     "tqdm>=4.67.1",
     "typer>=0.16.0",
+]
+classifiers = [
+    "License :: OSI Approved :: GNU Affero General Public License v3 or later (AGPLv3+)",
 ]
 
 [dependency-groups]
