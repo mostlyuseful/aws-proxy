@@ -7,27 +7,29 @@ from aws_proxy import utils
 
 app = typer.Typer(help="AWS Proxy CLI - spin up SOCKS5 proxies on EC2 with ease")
 
+
 @app.command("start", help="Start a new SOCKS5 proxy instance on AWS EC2")
 def start(
     region: str = typer.Option(
-        ..., "--region", "-r",
-        help="The AWS region where the proxy instance will be created."
+        ...,
+        "--region",
+        "-r",
+        help="The AWS region where the proxy instance will be created.",
     ),
     key_name: str = typer.Option(
-        ..., "--key-name", "-k",
-        help="Name of the EC2 key pair for SSH access."
+        ..., "--key-name", "-k", help="Name of the EC2 key pair for SSH access."
     ),
     key_path: str = typer.Option(
-        ..., "--key-path", "-p",
-        help="Path to the EC2 key pair for SSH access."
+        ..., "--key-path", "-p", help="Path to the EC2 key pair for SSH access."
     ),
     local_port: int = typer.Option(
-        1080, "--local-port", "-p",
-        help="Local port to forward for the SOCKS5 proxy."
+        1080, "--local-port", "-p", help="Local port to forward for the SOCKS5 proxy."
     ),
     wait: bool = typer.Option(
-        False, "--wait", "-w",
-        help="Wait and maintain the SSH tunnel in the foreground."
+        False,
+        "--wait",
+        "-w",
+        help="Wait and maintain the SSH tunnel in the foreground.",
     ),
 ):
     """Creates and configures a new EC2 instance for a SOCKS5 proxy."""
@@ -43,9 +45,7 @@ def start(
     typer.echo(f"[*] Starting new proxy instance in {region}...")
     ip = utils.get_public_ip()
     instance = core.create_proxy_instance(
-        region=region,
-        key_name=key_name,
-        public_ip=ip
+        region=region, key_name=key_name, public_ip=ip
     )
 
     typer.echo(f"[+] Instance {instance.id} is running at {instance.public_ip}")
@@ -54,7 +54,9 @@ def start(
     typer.echo("\n[*] SOCKS5 Proxy Connection Details:")
     typer.echo(f"    - Instance ID: {instance.id}")
     typer.echo(f"    - Public IP: {instance.public_ip}")
-    typer.echo(f"    - SSH Command: ssh -i {key_path} -N -D {local_port} ec2-user@{instance.public_ip}\n")
+    typer.echo(
+        f"    - SSH Command: ssh -i {key_path} -N -D {local_port} ec2-user@{instance.public_ip}\n"
+    )
     typer.echo(f"Configure your application to use socks5://localhost:{local_port}")
     typer.echo("This instance will self-terminate after 1 hour of inactivity.")
 
@@ -66,15 +68,14 @@ def start(
             core.terminate_instance(instance.id, region)
             raise typer.Exit()
 
+
 @app.command("stop", help="Terminate one or all running AWS-Proxy instances")
 def stop(
     instance_id: str = typer.Option(
-        None, "--instance-id", "-i",
-        help="The ID of the proxy instance to terminate."
+        None, "--instance-id", "-i", help="The ID of the proxy instance to terminate."
     ),
     all_instances: bool = typer.Option(
-        False, "--all", "-a",
-        help="Terminate all active proxy instances."
+        False, "--all", "-a", help="Terminate all active proxy instances."
     ),
 ):
     """Shuts down proxy instances."""
@@ -88,7 +89,9 @@ def stop(
             typer.echo("No active proxy instances found.")
             raise typer.Exit()
         typer.echo(f"Found {len(instances)} active proxy instances.")
-        confirm = typer.confirm("Are you sure you want to terminate ALL proxy instances?", default=False)
+        confirm = typer.confirm(
+            "Are you sure you want to terminate ALL proxy instances?", default=False
+        )
         if not confirm:
             typer.echo("Aborted termination of all proxy instances.")
             raise typer.Exit()
@@ -101,6 +104,7 @@ def stop(
         typer.echo(f"[+] Instance {instance_id} terminated.")
     core.remove_state(instance_id if instance_id else None)
 
+
 @app.command("list", help="List all active AWS-Proxy instances")
 def list_proxies():
     """Displays running proxy instances in a table."""
@@ -110,6 +114,7 @@ def list_proxies():
         raise typer.Exit()
     core.display_instances_table(instances)
 
+
 @app.command("regions", help="List all available AWS regions for EC2")
 def regions():
     """Shows AWS EC2 available regions."""
@@ -117,19 +122,21 @@ def regions():
     for r in regions:
         typer.echo(r)
 
+
 @app.command("config", help="Get or set default AWS-Proxy configuration")
 def config(
     default_key_name: Path = typer.Option(
-        None, "--default-key-name",
-        help="Set the default SSH public key name for all proxies."
+        None,
+        "--default-key-name",
+        help="Set the default SSH public key name for all proxies.",
     ),
     default_key_path: Path = typer.Option(
-        None, "--default-key-path",
-        help="Set the default SSH public key path for all proxies."
+        None,
+        "--default-key-path",
+        help="Set the default SSH public key path for all proxies.",
     ),
     default_region: str = typer.Option(
-        None, "--default-region",
-        help="Set the default AWS region for all proxies."
+        None, "--default-region", help="Set the default AWS region for all proxies."
     ),
 ):
     """Manage local config file (~/.aws-proxy/config.yaml)."""
@@ -149,8 +156,10 @@ def config(
     typer.echo(f"  - default-key-name: {cfg.default_key_name}")
     typer.echo(f"  - default-key-path: {cfg.default_key_path}")
 
+
 def main():
     app()
+
 
 if __name__ == "__main__":
     main()

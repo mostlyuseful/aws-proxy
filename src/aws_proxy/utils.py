@@ -2,6 +2,7 @@ import boto3
 import requests
 from botocore.exceptions import ClientError
 
+
 def get_public_ip():
     """Fetches the public IP address of the user."""
     try:
@@ -11,10 +12,12 @@ def get_public_ip():
     except requests.RequestException as e:
         raise ConnectionError(f"Could not retrieve public IP: {e}")
 
+
 def get_available_regions():
     """Returns a list of available AWS EC2 regions."""
     session = boto3.session.Session()
-    return session.get_available_regions('ec2')
+    return session.get_available_regions("ec2")
+
 
 def validate_region(region):
     """Validates that the provided region is a valid AWS EC2 region."""
@@ -22,12 +25,13 @@ def validate_region(region):
     if region not in regions:
         raise ValueError(f"Invalid AWS region: {region}")
 
+
 def validate_key_name(region, key_name):
     """Validates that the provided key name exists in AWS for the given region."""
-    ec2 = boto3.client('ec2', region_name=region)
+    ec2 = boto3.client("ec2", region_name=region)
     try:
         response = ec2.describe_key_pairs(KeyNames=[key_name])
-        if not response.get('KeyPairs'):
+        if not response.get("KeyPairs"):
             raise ValueError(f"Key name '{key_name}' not found in region '{region}'.")
     except ClientError as e:
         raise ValueError(f"Error validating key name '{key_name}': {e}")

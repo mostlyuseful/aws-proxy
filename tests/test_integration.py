@@ -1,14 +1,17 @@
 import subprocess
 import sys
 
+
 def test_cli_invocation():
     # Example: test CLI entry point, adjust as needed
     result = subprocess.run(
         [sys.executable, "-m", "aws_proxy.cli", "--help"],
-        capture_output=True, text=True
+        capture_output=True,
+        text=True,
     )
     assert result.returncode == 0
     assert "Usage" in result.stdout or "usage" in result.stdout
+
 
 def test_end_to_end_proxy_flow(monkeypatch):
     # Simulate end-to-end proxy flow by mocking subprocess and boto3
@@ -16,24 +19,59 @@ def test_end_to_end_proxy_flow(monkeypatch):
 
     # Mock boto3 client/resource
     class DummyInstance:
-        def __init__(self): self.id = "i-123"; self.public_ip_address = "1.2.3.4"
-        def wait_until_running(self): pass
-        def load(self): pass
+        def __init__(self):
+            self.id = "i-123"
+            self.public_ip_address = "1.2.3.4"
+
+        def wait_until_running(self):
+            pass
+
+        def load(self):
+            pass
+
     class DummyResource:
-        def Instance(self, instance_id): return DummyInstance()
+        def Instance(self, instance_id):
+            return DummyInstance()
+
     class DummyClient:
-        def describe_images(self, **kwargs): return {"Images": [{"ImageId": "ami-xyz", "CreationDate": "2020-01-01"}]}
-        def describe_security_groups(self, **kwargs): return {"SecurityGroups": []}
-        def create_security_group(self, **kwargs): return {"GroupId": "sg-xyz"}
-        def authorize_security_group_ingress(self, **kwargs): pass
-        def run_instances(self, **kwargs): return {"Instances": [{"InstanceId": "i-123"}]}
-        def terminate_instances(self, **kwargs): return {"TerminatingInstances": [{"InstanceId": "i-123"}]}
-        def describe_instances(self, **kwargs): return {"Reservations": [{"Instances": [{"InstanceId": "i-123", "Placement": {"AvailabilityZone": "us-east-1a"}, "PublicIpAddress": "1.2.3.4"}]}]}
+        def describe_images(self, **kwargs):
+            return {"Images": [{"ImageId": "ami-xyz", "CreationDate": "2020-01-01"}]}
+
+        def describe_security_groups(self, **kwargs):
+            return {"SecurityGroups": []}
+
+        def create_security_group(self, **kwargs):
+            return {"GroupId": "sg-xyz"}
+
+        def authorize_security_group_ingress(self, **kwargs):
+            pass
+
+        def run_instances(self, **kwargs):
+            return {"Instances": [{"InstanceId": "i-123"}]}
+
+        def terminate_instances(self, **kwargs):
+            return {"TerminatingInstances": [{"InstanceId": "i-123"}]}
+
+        def describe_instances(self, **kwargs):
+            return {
+                "Reservations": [
+                    {
+                        "Instances": [
+                            {
+                                "InstanceId": "i-123",
+                                "Placement": {"AvailabilityZone": "us-east-1a"},
+                                "PublicIpAddress": "1.2.3.4",
+                            }
+                        ]
+                    }
+                ]
+            }
+
     monkeypatch.setattr("boto3.client", lambda *a, **kw: DummyClient())
     monkeypatch.setattr("boto3.resource", lambda *a, **kw: DummyResource())
 
     # Create proxy instance
-    inst = aws_proxy.core.create_proxy_instance("us-east-1", "testkey", "1.2.3.4", 1080)
+    inst = aws_proxy.core.create_proxy_instance("us-east-1", "testkey", "1.2.3.4")
     assert inst.id == "i-123"
     assert inst.region == "us-east-1"
     assert inst.public_ip == "1.2.3.4"

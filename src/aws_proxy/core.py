@@ -11,11 +11,13 @@ from platformdirs import user_state_dir
 
 STATE_PATH = Path(user_state_dir("aws-proxy")) / "state.json"
 
+
 class ProxyInstance:
     def __init__(self, id, region, public_ip):
         self.id = id
         self.region = region
         self.public_ip = public_ip
+
 
 def create_proxy_instance(region, key_name, public_ip):
     client = boto3.client("ec2", region_name=region)
@@ -29,12 +31,16 @@ def create_proxy_instance(region, key_name, public_ip):
             {"Name": "state", "Values": ["available"]},
         ],
     )
-    images_sorted = sorted(images["Images"], key=lambda x: x["CreationDate"], reverse=True)
+    images_sorted = sorted(
+        images["Images"], key=lambda x: x["CreationDate"], reverse=True
+    )
     image_id = images_sorted[0]["ImageId"]
 
     # 2. Security Group
     sg_name = "aws-proxy-sg"
-    sgs = client.describe_security_groups(Filters=[{"Name": "group-name", "Values": [sg_name]}])
+    sgs = client.describe_security_groups(
+        Filters=[{"Name": "group-name", "Values": [sg_name]}]
+    )
     if sgs["SecurityGroups"]:
         sg_id = sgs["SecurityGroups"][0]["GroupId"]
     else:
@@ -66,7 +72,9 @@ def create_proxy_instance(region, key_name, public_ip):
         profile_exists = False
 
     if not profile_exists:
-        print(f"[DEBUG] Instance profile '{instance_profile}' not found. Creating IAM role and profile...")
+        print(
+            f"[DEBUG] Instance profile '{instance_profile}' not found. Creating IAM role and profile..."
+        )
         # Create role if missing
         try:
             iam.get_role(RoleName=role_name)
@@ -77,14 +85,14 @@ def create_proxy_instance(region, key_name, public_ip):
                     {
                         "Effect": "Allow",
                         "Principal": {"Service": "ec2.amazonaws.com"},
-                        "Action": "sts:AssumeRole"
+                        "Action": "sts:AssumeRole",
                     }
-                ]
+                ],
             }
             iam.create_role(
                 RoleName=role_name,
                 AssumeRolePolicyDocument=json.dumps(assume_role_policy),
-                Description="Role for aws-proxy EC2 instance"
+                Description="Role for aws-proxy EC2 instance",
             )
             # Attach AmazonEC2ReadOnlyAccess as a minimal example
             # Create and attach a custom policy for self-termination
@@ -94,33 +102,31 @@ def create_proxy_instance(region, key_name, public_ip):
                     {
                         "Effect": "Allow",
                         "Action": "ec2:TerminateInstances",
-                        "Resource": "*"
+                        "Resource": "*",
                     }
-                ]
+                ],
             }
             try:
                 policy_resp = iam.create_policy(
                     PolicyName="aws-proxy-self-terminate",
                     PolicyDocument=json.dumps(termination_policy),
-                    Description="Allow EC2 instance to terminate itself"
+                    Description="Allow EC2 instance to terminate itself",
                 )
                 policy_arn = policy_resp["Policy"]["Arn"]
             except iam.exceptions.EntityAlreadyExistsException:
                 policy_arn = f"arn:aws:iam::{iam.get_user()['User']['Arn'].split(':')[4]}:policy/aws-proxy-self-terminate"
-            iam.attach_role_policy(
-                RoleName=role_name,
-                PolicyArn=policy_arn
-            )
+            iam.attach_role_policy(RoleName=role_name, PolicyArn=policy_arn)
         # Create instance profile
         iam.create_instance_profile(InstanceProfileName=instance_profile)
         # Add role to profile
         iam.add_role_to_instance_profile(
-            InstanceProfileName=instance_profile,
-            RoleName=role_name
+            InstanceProfileName=instance_profile, RoleName=role_name
         )
         # Wait for propagation
         time.sleep(10)
-        print(f"[DEBUG] Created instance profile '{instance_profile}' and role '{role_name}'.")
+        print(
+            f"[DEBUG] Created instance profile '{instance_profile}' and role '{role_name}'."
+        )
 
     # 4. UserData script with self-termination logic
     user_data = """#!/bin/bash
@@ -183,6 +189,7 @@ done
     instance.load()
     return ProxyInstance(instance.id, region, instance.public_ip_address)
 
+
 def save_state(instance_id, region, public_ip):
     STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
     state = {}
@@ -192,6 +199,7 @@ def save_state(instance_id, region, public_ip):
     state[instance_id] = {"region": region, "public_ip": public_ip}
     with open(STATE_PATH, "w") as f:
         json.dump(state, f)
+
 
 def remove_state(instance_id=None):
     if not STATE_PATH.exists():
@@ -205,26 +213,33 @@ def remove_state(instance_id=None):
     with open(STATE_PATH, "w") as f:
         json.dump(state, f)
 
+
 def list_proxy_instances():
     client = boto3.client("ec2")
     try:
         resp = client.describe_instances(
             Filters=[
                 {"Name": "tag:Purpose", "Values": ["SOCKS5 Proxy"]},
-                {"Name": "instance-state-name", "Values": ["pending", "running", "stopping", "stopped"]},
+                {
+                    "Name": "instance-state-name",
+                    "Values": ["pending", "running", "stopping", "stopped"],
+                },
             ]
         )
         instances = []
         for res in resp["Reservations"]:
             for inst in res["Instances"]:
                 instance_id = inst["InstanceId"]
-                region = inst.get("Placement", {}).get("AvailabilityZone", "unknown")[:-1]
+                region = inst.get("Placement", {}).get("AvailabilityZone", "unknown")[
+                    :-1
+                ]
                 public_ip = inst.get("PublicIpAddress", "")
                 instances.append(ProxyInstance(instance_id, region, public_ip))
         return instances
     except ClientError as e:
         print(f"Error listing instances: {e}")
         return []
+
 
 def terminate_instance(instance_id, region):
     client = boto3.client("ec2", region_name=region)
@@ -235,21 +250,28 @@ def terminate_instance(instance_id, region):
         print(f"Error terminating instance {instance_id}: {e}")
         return None
 
+
 def open_ssh_tunnel(key_path, public_ip, local_port):
     key_path = os.path.expanduser(key_path)
     ssh_cmd = [
         "ssh",
-        "-i", key_path,
-        "-C", "-N",
-        "-D", str(local_port),
-        "-o", "StrictHostKeyChecking=no",
-        "-o", "UserKnownHostsFile=/dev/null",
+        "-i",
+        key_path,
+        "-C",
+        "-N",
+        "-D",
+        str(local_port),
+        "-o",
+        "StrictHostKeyChecking=no",
+        "-o",
+        "UserKnownHostsFile=/dev/null",
         f"ec2-user@{public_ip}",
     ]
     try:
         subprocess.run(ssh_cmd, check=True)
     except subprocess.CalledProcessError as e:
         print(f"SSH tunnel failed: {e}")
+
 
 def display_instances_table(instances):
     table = Table(title="AWS Proxy Instances")
