@@ -26,7 +26,7 @@ This document specifies a Python tool that creates temporary SOCKS5 proxies via 
   - Allow SSH (port 22) from the user's current IP
   - No other inbound ports open
 - **IAM Role**: Instance profile with permission to self-terminate
-- **Tags**: 
+- **Tags**:
   - Name: "aws-proxy-[timestamp]"
   - Owner: identifier of the user
   - Purpose: "SOCKS5 Proxy"
@@ -130,18 +130,18 @@ while [ $inactive_count -lt $MAX_CHECKS ]; do
     # Check if there are any SSH connections
     active_connections=$(who | grep -c pts)
     echo "Active SSH connections: $active_connections"
-    
+
     if [ $active_connections -gt 0 ]; then
         inactive_count=0
     else
         inactive_count=$((inactive_count + 1))
     fi
-    
+
     if [ $inactive_count -eq $MAX_CHECKS ]; then
         aws ec2 terminate-instances --instance-ids $INSTANCE_ID --region $REGION
         exit 0
     fi
-    
+
     sleep $CHECK_INTERVAL
 done
 ```
